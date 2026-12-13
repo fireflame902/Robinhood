@@ -46,10 +46,12 @@ class PaperBroker(Broker):
             self.cash = data["cash"]
             self.positions = data["positions"]
             self.history = data["history"]
+            self.last_rebalance_period = data.get("last_rebalance_period")
         else:
             self.cash = self.starting_cash
             self.positions = {}
             self.history = []
+            self.last_rebalance_period = None
             self._save()
 
     def _save(self) -> None:
@@ -57,7 +59,26 @@ class PaperBroker(Broker):
             "cash": self.cash,
             "positions": self.positions,
             "history": self.history,
+            "last_rebalance_period": self.last_rebalance_period,
         }, indent=2, default=str))
+
+    def rebalance_to(self, target_weights: dict, prices: dict) -> dict:
+        """Trade toward target weights. Returns the dollar trades applied."""
+        from .rebalance import trades_to_target
+        trades = trades_to_target(target_weights, prices, self.positions, self.cash)
+        for symbol, amount in trades.items():
+            if amount > 0.01:
+                self.buy(symbol, amount, prices[symbol])
+            elif amount < -0.01:
+                shares_to_sell = -amount / prices[symbol]
+                current_shares = self.positions.get(symbol, 0.0)
+                proceeds = min(shares_to_sell, current_shares) * prices[symbol]
+                self.cash += proceeds
+                self.positions[symbol] = current_shares - min(shares_to_sell, current_shares)
+                self.history.append({"action": "SELL", "symbol": symbol,
+                                      "shares": min(shares_to_sell, current_shares), "price": prices[symbol]})
+        self._save()
+        return trades
 
     def get_cash(self) -> float:
         return self.cash

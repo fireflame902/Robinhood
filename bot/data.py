@@ -13,3 +13,9 @@ def fetch_history(symbol: str, period: str = "2y", interval: str = "1d") -> pd.D
     df = df.rename(columns=str.lower)
     df.index.name = "date"
     return df[["open", "high", "low", "close", "volume"]]
+
+
+def fetch_closes(symbols: list[str], period: str = "2y") -> pd.DataFrame:
+    """Aligned daily close prices for multiple symbols (inner-joined dates)."""
+    closes = {s: fetch_history(s, period=period)["close"] for s in symbols}
+    return pd.DataFrame(closes).dropna()
