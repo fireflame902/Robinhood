@@ -79,6 +79,25 @@ here that places a real order unattended:
   it will only do with your explicit, in-the-moment confirmation -- never
   from an autonomous loop.
 
+As of development, `agent.robinhood.com` is blocked by this sandbox's
+network egress policy (403 at the proxy), so that connector doesn't
+actually work here regardless. Fixing it requires either changing the
+environment's network policy, or running outside a restricted sandbox.
+
+### Alpaca (paper trading, currently active)
+
+Separately, an Alpaca **paper** trading account is connected via Composio
+(not through `.mcp.json` -- through the agent's own connector tools), and
+is NOT blocked by the sandbox network policy, since Composio calls route
+through its own backend rather than this session's direct egress. Like
+Robinhood, order placement is agent-driven (a chat-session tool call, not
+an importable library), so there's no local code path for it either -- see
+the recurring cron job description for the exact flow: it checks the
+account is paper (account number prefix "PA") before every order, checks
+Alpaca's own order history (tagged `rebalance-<month>-<symbol>`) to avoid
+double-rebalancing, and only trades once a month when the market is open.
+This account is **paper money only** -- $100k fake cash -- not real funds.
+
 ## Network note
 
 Fetching data via `yfinance` requires outbound access to Yahoo Finance.
