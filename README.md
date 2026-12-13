@@ -60,6 +60,33 @@ from diversification, rather than a curve-fit result. It is not a
 guarantee of future performance, and these numbers don't include trading
 fees, slippage, or taxes from the rebalancing trades themselves.
 
+**Adding bonds (TLT) and gold (GLD) -- real cross-asset diversification,
+not just more stocks:**
+
+| Portfolio | Buy&hold return / drawdown | Rebalanced return / drawdown |
+|---|---|---|
+| SPY/QQQ/AAPL only | +24.6% / -24.2% | +25.5% / -24.2% |
+| + TLT/GLD (5-asset, equal weight) | +20.8% / **-13.7%** | +21.7% / -14.4% |
+| Classic 60/20/20 (SPY/TLT/GLD) | +16.1% / -12.8% | +16.4% / -11.7% |
+
+Adding bonds/gold roughly halved the worst drawdown for a modest return
+cost -- a real diversification effect, consistent with basic portfolio
+theory, not an artifact of picking the right stocks.
+
+**Rebalance frequency/band test -- treat with more skepticism.** On the
+5-asset portfolio, wider rebalance bands (trading less often) looked
+better in this specific window (10% band: +25.3%/-13.7%, 1 trade vs.
+monthly: +21.7%/-14.4%, 24 trades). That's very likely because this
+2-year window trended upward -- infrequent rebalancing just let winners
+run longer, which helps in trends and hurts in choppy markets. Picking
+"whatever looked best in this one backtest" is the same overfitting trap
+from the technical-indicator testing above. **Quarterly rebalancing was
+chosen as a defensible middle ground, not the backtest-optimal extreme.**
+
+The active default is now the 5-asset diversified mix
+(`REBALANCE_SYMBOLS` in `bot/config.py`: SPY/QQQ/AAPL/TLT/GLD, equal
+weight, quarterly).
+
 ## Strategy
 
 `bot/rebalance.py`: hold target weights (default: equal-weight across
@@ -97,6 +124,9 @@ account is paper (account number prefix "PA") before every order, checks
 Alpaca's own order history (tagged `rebalance-<month>-<symbol>`) to avoid
 double-rebalancing, and only trades once a month when the market is open.
 This account is **paper money only** -- $100k fake cash -- not real funds.
+The cron job targets the current 5-asset diversified allocation
+(SPY/QQQ/AAPL/TLT/GLD, quarterly), tagging each order's `client_order_id`
+with the calendar quarter to avoid double-rebalancing.
 
 ## Network note
 

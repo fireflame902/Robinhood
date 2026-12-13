@@ -18,7 +18,7 @@ def test_trades_to_target_computes_drift_correction():
 def test_rebalance_backtest_matches_buy_hold_with_single_asset():
     closes = [100, 110, 90, 120, 130]
     df = pd.DataFrame({"A": closes}, index=pd.date_range("2024-01-01", periods=5, freq="MS"))
-    result = run_rebalance_backtest(df, {"A": 1.0}, starting_cash=1000, freq="MS")
+    result = run_rebalance_backtest(df, {"A": 1.0}, starting_cash=1000, freq="M")
     expected_return = (closes[-1] / closes[0] - 1) * 100
     assert abs(result.total_return_pct - expected_return) < 0.01
 
@@ -29,6 +29,6 @@ def test_rebalance_backtest_runs_on_multi_asset():
         "A": [100 + i * 0.1 for i in range(400)],
         "B": [100 - i * 0.05 for i in range(400)],
     }, index=dates)
-    result = run_rebalance_backtest(df, {"A": 0.5, "B": 0.5}, starting_cash=1000, freq="MS")
+    result = run_rebalance_backtest(df, {"A": 0.5, "B": 0.5}, starting_cash=1000, freq="M")
     assert result.num_rebalances > 0
     assert len(result.equity_curve) == 400

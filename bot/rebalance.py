@@ -38,15 +38,18 @@ class RebalanceBacktestResult:
 
 
 def run_rebalance_backtest(price_df: pd.DataFrame, target_weights: dict[str, float],
-                            starting_cash: float, freq: str = "MS") -> RebalanceBacktestResult:
-    """price_df: date-indexed DataFrame with one close-price column per symbol."""
+                            starting_cash: float, freq: str = "Q") -> RebalanceBacktestResult:
+    """price_df: date-indexed DataFrame with one close-price column per symbol.
+
+    freq: a pandas period alias -- "M" for monthly, "Q" for quarterly.
+    """
     symbols = list(target_weights.keys())
     shares = {s: (starting_cash * target_weights[s]) / price_df[s].iloc[0] for s in symbols}
     equity_curve = []
     last_period = None
     num_rebalances = 0
 
-    periods = price_df.index.to_period(freq[0] if freq == "MS" else freq)
+    periods = price_df.index.to_period(freq)
     for date, period in zip(price_df.index, periods):
         row = price_df.loc[date]
         port_value = sum(shares[s] * row[s] for s in symbols)

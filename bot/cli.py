@@ -13,6 +13,8 @@ import logging
 import sys
 from pathlib import Path
 
+import pandas as pd
+
 from . import config
 from .backtest import run_backtest
 from .broker import PaperBroker
@@ -102,14 +104,19 @@ def cmd_backtest_rebalance(symbols: list[str]) -> None:
     print(f"Rebalances:         {result.num_rebalances}")
 
 
+def _current_period_label(freq: str) -> str:
+    today = pd.Timestamp.today()
+    period = today.to_period(freq)
+    return str(period)
+
+
 def cmd_paper_rebalance(symbols: list[str]) -> None:
     """Check target weights vs. current paper holdings; rebalance if a new period started."""
     broker = PaperBroker(state_path=Path(config.STATE_FILE), starting_cash=config.STARTING_CASH)
     weights = _equal_weights(symbols)
     prices = {s: float(fetch_history(s, period="5d")["close"].iloc[-1]) for s in symbols}
 
-    import datetime
-    current_period = datetime.date.today().strftime("%Y-%m")
+    current_period = _current_period_label(config.REBALANCE_FREQ)
     if broker.last_rebalance_period != current_period:
         trades = broker.rebalance_to(weights, prices)
         broker.last_rebalance_period = current_period
@@ -131,18 +138,17 @@ def main() -> None:
         sys.exit(1)
 
     command, rest = args[0], args[1:]
-    symbols = rest or config.SYMBOLS
 
     if command == "backtest":
-        cmd_backtest(symbols)
+        cmd_backtest(rest or config.SYMBOLS)
     elif command == "signal":
-        cmd_signal(symbols)
+        cmd_signal(rest or config.SYMBOLS)
     elif command == "paper":
-        cmd_paper(symbols)
+        cmd_paper(rest or config.SYMBOLS)
     elif command == "backtest-rebalance":
-        cmd_backtest_rebalance(symbols)
+        cmd_backtest_rebalance(rest or config.REBALANCE_SYMBOLS)
     elif command == "paper-rebalance":
-        cmd_paper_rebalance(symbols)
+        cmd_paper_rebalance(rest or config.REBALANCE_SYMBOLS)
     else:
         print(__doc__)
         sys.exit(1)
