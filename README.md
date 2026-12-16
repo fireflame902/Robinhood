@@ -85,7 +85,36 @@ chosen as a defensible middle ground, not the backtest-optimal extreme.**
 
 The active default is now the 5-asset diversified mix
 (`REBALANCE_SYMBOLS` in `bot/config.py`: SPY/QQQ/AAPL/TLT/GLD, equal
-weight, quarterly).
+weight).
+
+**UPDATE -- the quarterly rebalancing conclusion above did not survive a
+longer test, and was itself an example of the overfitting trap.** All of
+the testing above used roughly 2 years of mostly-bull-market data. Pulling
+~6.4 years instead (2020-07 to 2026-12, which includes the real 2022 bear
+market) reverses the result:
+
+| Approach | 6.4yr return | 6.4yr max dd | 2022 bear market return | 2022 max dd |
+|---|---|---|---|---|
+| Buy & hold, no rebalancing | **+118.8%** | -25.5% | -21.7% | -24.5% |
+| Quarterly rebalanced | +101.3% | -25.0% | -22.1% (worse) | -24.6% (worse) |
+| 200-day trend filter (exit to cash below trend) | +61.5% | **-19.8%** | **-17.4%** | **-19.4%** |
+
+Quarterly rebalancing of a static mix actually *underperforms* plain
+buy-and-hold over the longer, more honest sample -- on both return and
+drawdown. The earlier "rebalancing bonus" finding looked real because it
+was tested on one short, bull-biased window; it isn't, once tested
+properly. A 200-day trend filter (move each asset to cash when it drops
+below its own 200-day average) does show a real, mechanistic
+risk-reduction -- a worse raw return in exchange for meaningfully smaller
+drawdowns, concentrated specifically in the bear-market period where
+that protection matters -- but that's a genuine trade-off (it costs
+return in grinding-up markets), not a free win.
+
+**Current active strategy: plain buy-and-hold, no further rebalancing.**
+The initial equal-weight purchase (SPY/QQQ/AAPL/TLT/GLD, Dec 2026) stands
+as-is. `bot/rebalance.py` and the quarterly cron logic are kept in the
+repo for reference/experimentation (e.g. revisiting the trend-filter
+approach) but are not the active live strategy.
 
 ## Strategy
 
@@ -118,15 +147,15 @@ Separately, an Alpaca **paper** trading account is connected via Composio
 is NOT blocked by the sandbox network policy, since Composio calls route
 through its own backend rather than this session's direct egress. Like
 Robinhood, order placement is agent-driven (a chat-session tool call, not
-an importable library), so there's no local code path for it either -- see
-the recurring cron job description for the exact flow: it checks the
-account is paper (account number prefix "PA") before every order, checks
-Alpaca's own order history (tagged `rebalance-<month>-<symbol>`) to avoid
-double-rebalancing, and only trades once a month when the market is open.
+an importable library) -- there's no local code path for it either.
 This account is **paper money only** -- $100k fake cash -- not real funds.
-The cron job targets the current 5-asset diversified allocation
-(SPY/QQQ/AAPL/TLT/GLD, quarterly), tagging each order's `client_order_id`
-with the calendar quarter to avoid double-rebalancing.
+
+On Dec 15 2026 the account bought an equal-weight position in
+SPY/QQQ/AAPL/TLT/GLD (~20% each, ~$100k total). Per the "Current active
+strategy" note above, **no further rebalancing is planned** -- the
+earlier quarterly-rebalance cron job/plan is retired now that the longer
+backtest showed it underperforming plain buy-and-hold. The position is
+just being held and checked on periodically.
 
 ## Network note
 
